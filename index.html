@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCII.ART — Converter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #2a2a2a;
+    --accent: #c8f135;
+    --accent2: #f1a035;
+    --text: #e8e8e8;
+    --dim: #555;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Bebas Neue', cursive;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  header h1 {
+    font-family: var(--font-display);
+    font-size: 2.8rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  header span {
+    color: var(--dim);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 0;
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 10px;
+  }
+
+  .drop-zone {
+    border: 1px dashed var(--border);
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.active {
+    border-color: var(--accent);
+    background: rgba(200,241,53,0.03);
+  }
+  .drop-zone input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+  }
+  .drop-icon { font-size: 2rem; margin-bottom: 8px; display: block; }
+  .drop-zone p { font-size: 0.72rem; color: var(--dim); line-height: 1.6; }
+  .drop-zone strong { color: var(--accent); display: block; font-size: 0.85rem; margin-bottom: 4px; }
+
+  .control-group { display: flex; flex-direction: column; gap: 12px; }
+
+  label {
+    font-size: 0.72rem;
+    color: var(--dim);
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  label span.val { color: var(--accent); font-size: 0.8rem; }
+
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 2px; cursor: pointer; }
+
+  .charset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  .charset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 6px 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .charset-btn:hover { border-color: var(--accent); color: var(--text); }
+  .charset-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(200,241,53,0.06); }
+
+  .btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 10px 16px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    width: 100%;
+    text-align: center;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { border-color: var(--accent); color: var(--bg); background: var(--accent); font-weight: 700; }
+  .btn.primary:hover { background: #d9ff40; }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .video-controls { display: none; flex-direction: column; gap: 8px; }
+  .video-controls.visible { display: flex; }
+
+  .playback-row { display: flex; gap: 6px; }
+  .playback-row .btn { flex: 1; }
+
+  .status-bar { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+  .status-dot.active { background: var(--accent); animation: blink 1s infinite; }
+  .status-dot.error { background: #ff4444; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .status-text { font-size: 0.68rem; color: var(--dim); flex: 1; }
+
+  .output-area { display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+  .output-toolbar {
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .output-toolbar .info { font-size: 0.65rem; color: var(--dim); letter-spacing: 1px; flex: 1; }
+  .output-toolbar .info span { color: var(--accent2); }
+
+  .canvas-container { flex: 1; overflow: auto; position: relative; background: #050505; }
+
+  #ascii-output {
+    font-family: var(--font-mono);
+    font-size: 6px;
+    line-height: 1.1;
+    white-space: pre;
+    color: var(--accent);
+    padding: 16px;
+    display: block;
+    min-height: 100%;
+  }
+
+  .placeholder {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px; color: var(--dim);
+  }
+
+  .placeholder-art {
+    font-family: var(--font-mono);
+    font-size: 7px;
+    line-height: 1.1;
+    color: #222;
+    white-space: pre;
+    text-align: center;
+  }
+
+  .placeholder p { font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; }
+
+  #hidden-canvas, #video-el, #preview-img { display: none; }
+
+  .font-size-row { display: flex; gap: 4px; }
+  .fs-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    width: 28px; height: 28px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .fs-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--dim); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ASCII.ART</h1>
+  <span>// image & video converter</span>
+</header>
+
+<main>
+  <div class="sidebar">
+    <div>
+      <div class="section-label">// input</div>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*,video/*">
+        <span class="drop-icon">⬡</span>
+        <strong>Subir archivo</strong>
+        <p>Imagen o video<br>JPG, PNG, GIF, MP4, WEBM</p>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="section-label">// resolución</div>
+      <label>Columnas <span class="val" id="cols-val">120</span></label>
+      <input type="range" id="cols-slider" min="40" max="300" value="120" step="10">
+      <label>Tamaño de font <span class="val" id="font-val">6px</span></label>
+      <div class="font-size-row">
+        <button class="fs-btn" id="fs-down">−</button>
+        <button class="fs-btn" id="fs-up">+</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">// charset</div>
+      <div class="charset-grid">
+        <button class="charset-btn active" data-set="standard">Standard</button>
+        <button class="charset-btn" data-set="blocks">Bloques</button>
+        <button class="charset-btn" data-set="dense">Densa</button>
+        <button class="charset-btn" data-set="minimal">Mínima</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="section-label">// opciones</div>
+      <label>
+        Invertir brillo
+        <input type="checkbox" id="invert-check" style="accent-color:var(--accent); width:14px; height:14px; cursor:pointer;">
+      </label>
+    </div>
+
+    <div class="video-controls" id="video-controls">
+      <div class="section-label">// video</div>
+      <div class="status-bar">
+        <div class="status-dot" id="status-dot"></div>
+        <span class="status-text" id="status-text">Listo</span>
+      </div>
+      <div class="playback-row">
+        <button class="btn primary" id="play-btn">▶ Play</button>
+        <button class="btn" id="pause-btn">⏸ Pausa</button>
+      </div>
+      <button class="btn" id="stop-btn">⏹ Stop</button>
+    </div>
+
+    <div id="convert-section">
+      <button class="btn primary" id="convert-btn" disabled>Convertir</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <button class="btn" id="copy-btn" disabled>Copiar texto</button>
+      <button class="btn" id="save-btn" disabled>Guardar .txt</button>
+    </div>
+  </div>
+
+  <div class="output-area">
+    <div class="output-toolbar">
+      <div class="info" id="output-info">Esperando input... <span id="char-count"></span></div>
+    </div>
+    <div class="canvas-container">
+      <div class="placeholder" id="placeholder">
+        <div class="placeholder-art">
+██████████████████
+█░░░░░░░░░░░░░░░░█
+█░ ASCII.ART     █
+█░ CONVERTER  ░░░█
+█░░░░░░░░░░░░░░░░█
+██████████████████
+        </div>
+        <p>Sube una imagen o video</p>
+      </div>
+      <pre id="ascii-output"></pre>
+    </div>
+  </div>
+</main>
+
+<canvas id="hidden​​​​​​​​​​​​​​​​
+
